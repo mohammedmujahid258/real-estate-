@@ -6,34 +6,50 @@ import {
 } from '../utils/frames';
 
 export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
+  const telemetryRef = useRef(null);
   const gridRef = useRef(null);
+  const [telemetryVisible, setTelemetryVisible] = useState(false);
   const [cardsVisible, setCardsVisible] = useState(false);
   const [settledCards, setSettledCards] = useState(() => new Set());
 
   useEffect(() => {
-    const gridEl = gridRef.current;
-    if (!gridEl) return undefined;
-
     if (typeof IntersectionObserver === 'undefined') {
+      setTelemetryVisible(true);
       setCardsVisible(true);
       return undefined;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setCardsVisible(true);
-          observer.disconnect();
-        }
-      },
-      {
-        threshold: 0.12,
-        rootMargin: '0px 0px -40px 0px',
-      }
-    );
+    const observers = [];
 
-    observer.observe(gridEl);
-    return () => observer.disconnect();
+    if (telemetryRef.current) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setTelemetryVisible(true);
+            obs.disconnect();
+          }
+        },
+        { threshold: 0.15, rootMargin: '0px 0px -30px 0px' }
+      );
+      obs.observe(telemetryRef.current);
+      observers.push(obs);
+    }
+
+    if (gridRef.current) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setCardsVisible(true);
+            obs.disconnect();
+          }
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      );
+      obs.observe(gridRef.current);
+      observers.push(obs);
+    }
+
+    return () => observers.forEach((obs) => obs.disconnect());
   }, []);
 
   const handleCardTransitionEnd = (phaseId, event) => {
@@ -50,35 +66,48 @@ export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
     CONSTRUCTION_PHASES.find((phase) => phase.id === selectedPhaseId) ||
     CONSTRUCTION_PHASES[0];
 
+  const summaryCards = [
+    {
+      label: 'TOTAL CAPTURES',
+      value: TOTAL_FRAMES,
+      mono: true,
+      foot: 'Sequential site photographs',
+    },
+    {
+      label: 'SELECTED PHASE',
+      value: activePhase.shortLabel,
+      mono: false,
+      foot: `Frames ${activePhase.startFrame + 1}–${activePhase.endFrame + 1}`,
+    },
+    {
+      label: 'ARCHIVE RESOLUTION',
+      value: '1920 × 1080',
+      mono: true,
+      foot: 'Full HD 16:9 aspect ratio',
+    },
+    {
+      label: 'BUILD COMPLETION',
+      value: '100%',
+      mono: true,
+      foot: 'All 5 phases documented',
+    },
+  ];
+
   return (
     <>
       {/* Project Archive Summary Strip */}
-      <div className="telemetry-grid" aria-label="Project Archive Summary">
-        <div className="telemetry-card">
-          <span className="telemetry-label">TOTAL CAPTURES</span>
-          <div className="telemetry-value mono">{TOTAL_FRAMES}</div>
-          <span className="telemetry-foot">Sequential site photographs</span>
-        </div>
-
-        <div className="telemetry-card">
-          <span className="telemetry-label">SELECTED PHASE</span>
-          <div className="telemetry-value">{activePhase.shortLabel}</div>
-          <span className="telemetry-foot">
-            Frames {activePhase.startFrame + 1}–{activePhase.endFrame + 1}
-          </span>
-        </div>
-
-        <div className="telemetry-card">
-          <span className="telemetry-label">ARCHIVE RESOLUTION</span>
-          <div className="telemetry-value mono">1920 &times; 1080</div>
-          <span className="telemetry-foot">Full HD 16:9 aspect ratio</span>
-        </div>
-
-        <div className="telemetry-card">
-          <span className="telemetry-label">BUILD COMPLETION</span>
-          <div className="telemetry-value mono">100%</div>
-          <span className="telemetry-foot">All 5 phases documented</span>
-        </div>
+      <div ref={telemetryRef} className="telemetry-grid" aria-label="Project Archive Summary">
+        {summaryCards.map((card, idx) => (
+          <div
+            key={card.label}
+            className={`telemetry-card ${telemetryVisible ? 'is-visible' : ''}`}
+            style={{ '--stagger-delay': `${idx * 140}ms` }}
+          >
+            <span className="telemetry-label">{card.label}</span>
+            <div className={`telemetry-value ${card.mono ? 'mono' : ''}`}>{card.value}</div>
+            <span className="telemetry-foot">{card.foot}</span>
+          </div>
+        ))}
       </div>
 
       {/* Construction Phases Grid */}
@@ -105,7 +134,7 @@ export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
                 className={`phase-card ${isCurrent ? 'is-current' : ''} ${
                   cardsVisible ? 'is-visible' : ''
                 } ${isSettled ? 'is-settled' : ''}`}
-                style={{ '--stagger-delay': `${idx * 340}ms` }}
+                style={{ '--stagger-delay': `${idx * 220}ms` }}
                 onTransitionEnd={(e) => handleCardTransitionEnd(phase.id, e)}
                 onClick={() => onSelectPhase(phase.id)}
               >
