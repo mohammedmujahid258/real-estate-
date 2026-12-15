@@ -9,7 +9,10 @@ export const SPEED_OPTIONS = [0.5, 1, 2, 4];
 export function getFrameUrl(index) {
   const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, index));
   const padded = String(clamped + 1).padStart(3, '0');
-  return `/frames/ezgif-frame-${padded}.jpg`;
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`;
+  return `${base}frames/ezgif-frame-${padded}.jpg`;
 }
 
 export const CONSTRUCTION_PHASES = [
