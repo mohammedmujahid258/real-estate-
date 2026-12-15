@@ -88,6 +88,53 @@ body {
   border: 0;
 }
 
+.app-root {
+  position: relative;
+  min-height: 100vh;
+}
+
+.global-video-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.global-bg-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  filter: brightness(1.14) contrast(1.06) saturate(1.08);
+}
+
+.global-video-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(8, 9, 12, 0.56) 0%,
+      rgba(8, 9, 12, 0.24) 48%,
+      rgba(8, 9, 12, 0.22) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 9, 12, 0.26) 0%,
+      rgba(8, 9, 12, 0.14) 50%,
+      rgba(8, 9, 12, 0.48) 100%
+    );
+}
+
+.page-content {
+  position: relative;
+  z-index: 1;
+}
+
 .container {
   width: min(1240px, 100% - 2rem);
   margin-inline: auto;
@@ -234,44 +281,7 @@ body {
   padding: 4rem 0 3.25rem;
   overflow: hidden;
   border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--bg-obsidian);
-}
-
-.hero-video-wrap {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.hero-bg-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-  filter: brightness(1.14) contrast(1.06) saturate(1.08);
-}
-
-.hero-video-overlay {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(8, 9, 12, 0.58) 0%,
-      rgba(8, 9, 12, 0.24) 48%,
-      rgba(8, 9, 12, 0.18) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(8, 9, 12, 0.22) 0%,
-      rgba(8, 9, 12, 0.05) 55%,
-      rgba(17, 19, 24, 0.58) 100%
-    );
+  background: transparent;
 }
 
 .hero-glow {
@@ -291,24 +301,24 @@ body {
 }
 
 @media (max-width: 767px) {
-  .hero-section {
-    min-height: 580px;
-    padding: 3.25rem 0 2.75rem;
-  }
-
-  .hero-bg-video {
+  .global-bg-video {
     object-position: 50% 35%;
     filter: brightness(1.16) contrast(1.06) saturate(1.08);
   }
 
-  .hero-video-overlay {
+  .global-video-overlay {
     background:
       linear-gradient(
         180deg,
-        rgba(8, 9, 12, 0.42) 0%,
-        rgba(8, 9, 12, 0.26) 52%,
-        rgba(17, 19, 24, 0.68) 100%
+        rgba(8, 9, 12, 0.44) 0%,
+        rgba(8, 9, 12, 0.3) 50%,
+        rgba(8, 9, 12, 0.58) 100%
       );
+  }
+
+  .hero-section {
+    min-height: 580px;
+    padding: 3.25rem 0 2.75rem;
   }
 }
 
@@ -443,7 +453,7 @@ body {
 /* Studio Section */
 .studio-section {
   padding: 3rem 0 3.5rem;
-  background: var(--bg-charcoal);
+  background: rgba(12, 14, 19, 0.45);
 }
 
 .section-header {
@@ -914,7 +924,8 @@ body {
 .telemetry-card {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-md);
-  background: var(--bg-panel);
+  background: rgba(18, 21, 28, 0.78);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -961,7 +972,8 @@ body {
   padding: 0;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--bg-panel);
+  background: rgba(18, 21, 28, 0.82);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border-subtle);
   color: inherit;
   cursor: pointer;
@@ -1067,7 +1079,7 @@ body {
 /* Specs Section */
 .specs-section {
   padding: 3.5rem 0;
-  background: var(--bg-obsidian);
+  background: rgba(8, 9, 12, 0.52);
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -1080,7 +1092,8 @@ body {
 .spec-card {
   padding: 1.35rem;
   border-radius: var(--radius-lg);
-  background: var(--bg-charcoal);
+  background: rgba(17, 19, 24, 0.78);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -1117,8 +1130,11 @@ body {
 
 /* Footer */
 .site-footer {
+  position: relative;
+  z-index: 1;
   border-top: 1px solid var(--border-subtle);
-  background: var(--bg-obsidian);
+  background: rgba(8, 9, 12, 0.72);
+  backdrop-filter: blur(8px);
   padding: 1.5rem 0;
 }
 

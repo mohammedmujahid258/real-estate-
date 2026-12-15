@@ -4,16 +4,38 @@ import { HeroSection } from './components/HeroSection';
 import { TelemetryDashboard } from './components/TelemetryDashboard';
 import { SpecsSection } from './components/SpecsSection';
 import { Footer } from './components/Footer';
-import { CONSTRUCTION_PHASES } from './utils/frames';
+import { CONSTRUCTION_PHASES, getFrameUrl } from './utils/frames';
+
+function getGlobalVideoUrl() {
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`;
+  return `${base}videos/construction-timelapse.mp4`;
+}
 
 export default function App() {
   const [selectedPhaseId, setSelectedPhaseId] = useState(CONSTRUCTION_PHASES[0].id);
 
   return (
     <div className="app-root">
+      <div className="global-video-bg" aria-hidden="true">
+        <video
+          className="global-bg-video"
+          src={getGlobalVideoUrl()}
+          poster={getFrameUrl(0)}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+        />
+        <div className="global-video-overlay" />
+      </div>
+
       <Navbar progressPercent={100} isComplete={true} />
 
-      <main>
+      <main className="page-content">
         <HeroSection onStartPlayback={() => {}} />
 
         <section id="studio" className="studio-section">
