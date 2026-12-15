@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   CONSTRUCTION_PHASES,
   getFrameUrl,
@@ -5,6 +6,46 @@ import {
 } from '../utils/frames';
 
 export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
+  const gridRef = useRef(null);
+  const [cardsVisible, setCardsVisible] = useState(false);
+  const [settledCards, setSettledCards] = useState(() => new Set());
+
+  useEffect(() => {
+    const gridEl = gridRef.current;
+    if (!gridEl) return undefined;
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setCardsVisible(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setCardsVisible(true);
+          observer.disconnect();
+        }
+      },
+      {
+        threshold: 0.12,
+        rootMargin: '0px 0px -40px 0px',
+      }
+    );
+
+    observer.observe(gridEl);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleCardTransitionEnd = (phaseId, event) => {
+    if (event.propertyName !== 'transform') return;
+    setSettledCards((prev) => {
+      if (prev.has(phaseId)) return prev;
+      const next = new Set(prev);
+      next.add(phaseId);
+      return next;
+    });
+  };
+
   const activePhase =
     CONSTRUCTION_PHASES.find((phase) => phase.id === selectedPhaseId) ||
     CONSTRUCTION_PHASES[0];
@@ -52,15 +93,20 @@ export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
           </p>
         </div>
 
-        <div className="phases-grid">
+        <div ref={gridRef} className="phases-grid">
           {CONSTRUCTION_PHASES.map((phase, idx) => {
             const isCurrent = phase.id === activePhase.id;
+            const isSettled = settledCards.has(phase.id);
             const previewFrame = Math.min(phase.startFrame + 12, phase.endFrame);
             return (
               <button
                 key={phase.id}
                 type="button"
-                className={`phase-card ${isCurrent ? 'is-current' : ''}`}
+                className={`phase-card ${isCurrent ? 'is-current' : ''} ${
+                  cardsVisible ? 'is-visible' : ''
+                } ${isSettled ? 'is-settled' : ''}`}
+                style={{ '--stagger-delay': `${idx * 340}ms` }}
+                onTransitionEnd={(e) => handleCardTransitionEnd(phase.id, e)}
                 onClick={() => onSelectPhase(phase.id)}
               >
                 <div className="phase-thumb-wrap">
