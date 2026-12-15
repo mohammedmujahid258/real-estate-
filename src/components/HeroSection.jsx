@@ -1,4 +1,12 @@
 import { ArrowDown, Play } from 'lucide-react';
+import { getFrameUrl } from '../utils/frames';
+
+function getHeroVideoUrl() {
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`;
+  return `${base}videos/construction-timelapse.mp4`;
+}
 
 export function HeroSection({ onStartPlayback }) {
   const handleWatchNow = () => {
@@ -11,6 +19,21 @@ export function HeroSection({ onStartPlayback }) {
 
   return (
     <section id="top" className="hero-section">
+      <div className="hero-video-wrap" aria-hidden="true">
+        <video
+          className="hero-bg-video"
+          src={getHeroVideoUrl()}
+          poster={getFrameUrl(0)}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+        />
+        <div className="hero-video-overlay" />
+      </div>
+
       <div className="hero-glow" aria-hidden="true" />
       <div className="container hero-grid">
         <div className="hero-copy">
