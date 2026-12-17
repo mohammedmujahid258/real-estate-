@@ -108,16 +108,16 @@ body {
   pointer-events: none;
 }
 
-.global-parallax-img {
+.global-scroll-poster,
+.global-scroll-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center center;
   display: block;
   filter: brightness(1.1) contrast(1.05) saturate(1.06) sepia(0.06);
-  transform: translate3d(0, 4.5%, 0) scale(1.15);
-  transform-origin: center center;
-  will-change: transform;
 }
 
 .reveal-item {
@@ -326,7 +326,8 @@ body {
 }
 
 @media (max-width: 767px) {
-  .global-parallax-img {
+  .global-scroll-poster,
+  .global-scroll-canvas {
     object-position: 52% 45%;
     filter: brightness(1.12) contrast(1.05) saturate(1.06) sepia(0.06);
   }
@@ -1022,10 +1023,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .global-parallax-img {
-    transform: none;
-  }
-
   .reveal-item {
     opacity: 1;
     transform: none;

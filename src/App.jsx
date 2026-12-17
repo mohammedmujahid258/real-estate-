@@ -1,26 +1,49 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { TelemetryDashboard } from './components/TelemetryDashboard';
 import { SpecsSection } from './components/SpecsSection';
 import { Footer } from './components/Footer';
 import { useRevealOnScroll } from './hooks/useRevealOnScroll';
+import { useScrollFrames } from './hooks/useScrollFrames';
 import { CONSTRUCTION_PHASES, getFrameUrl, TOTAL_FRAMES } from './utils/frames';
 
 export default function App() {
   const [selectedPhaseId, setSelectedPhaseId] = useState(CONSTRUCTION_PHASES[0].id);
-  const bgLayerRef = useRef(null);
+  const canvasRef = useRef(null);
+  const lastDrawnFrameRef = useRef(-1);
+  const desiredFrameRef = useRef(0);
   const [studioHeaderRef, studioHeaderVisible] = useRevealOnScroll();
 
-  // Smooth lerped scroll-driven parallax for the fixed background layer
-  useEffect(() => {
-    if (
-      typeof window === 'undefined' ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return undefined;
-    }
+  const drawFrameToCanvas = useCallback((img) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !img) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
+    const targetW = img.naturalWidth || 1920;
+    const targetH = img.naturalHeight || 1080;
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  }, []);
+
+  const handleFrameDecoded = useCallback(
+    (decodedIndex, img) => {
+      if (decodedIndex === desiredFrameRef.current || lastDrawnFrameRef.current === -1) {
+        drawFrameToCanvas(img);
+        lastDrawnFrameRef.current = decodedIndex;
+      }
+    },
+    [drawFrameToCanvas]
+  );
+
+  const { getImage, getNearestImage, prioritizeAround } = useScrollFrames(handleFrameDecoded);
+
+  // Scroll-controlled bidirectional video scrubbing (forward on scroll down, reverse on scroll up, pause on stop)
+  useEffect(() => {
     let rafId = 0;
     let currentProgress = 0;
     let targetProgress = 0;
@@ -33,40 +56,62 @@ export default function App() {
       return Math.min(1, Math.max(0, window.scrollY / maxScroll));
     };
 
-    const applyTransform = (progress) => {
-      const el = bgLayerRef.current;
-      if (!el) return;
-      // Travel smoothly from +4.5% to -4.5% of viewport height + subtle depth zoom
-      const translateY = 4.5 - progress * 9;
-      const scale = 1.15 - progress * 0.05;
-      el.style.transform = `translate3d(0, ${translateY.toFixed(3)}%, 0) scale(${scale.toFixed(4)})`;
+    const renderForProgress = (progress) => {
+      const frameIndex = Math.min(
+        TOTAL_FRAMES - 1,
+        Math.max(0, Math.round(progress * (TOTAL_FRAMES - 1)))
+      );
+      desiredFrameRef.current = frameIndex;
+
+      if (frameIndex === lastDrawnFrameRef.current) return;
+
+      const exactImg = getImage(frameIndex);
+      if (exactImg) {
+        drawFrameToCanvas(exactImg);
+        lastDrawnFrameRef.current = frameIndex;
+        return;
+      }
+
+      prioritizeAround(frameIndex);
+      const nearestImg = getNearestImage(frameIndex);
+      if (nearestImg) {
+        drawFrameToCanvas(nearestImg);
+      }
     };
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     const tick = () => {
       const diff = targetProgress - currentProgress;
-      if (Math.abs(diff) < 0.0004) {
+      if (Math.abs(diff) < 0.00025) {
         currentProgress = targetProgress;
-        applyTransform(currentProgress);
+        renderForProgress(currentProgress);
         rafId = 0;
         return;
       }
 
-      currentProgress += diff * 0.12;
-      applyTransform(currentProgress);
+      currentProgress += diff * 0.2;
+      renderForProgress(currentProgress);
       rafId = requestAnimationFrame(tick);
     };
 
     const onScroll = () => {
       targetProgress = getScrollProgress();
+      if (prefersReducedMotion) {
+        currentProgress = targetProgress;
+        renderForProgress(currentProgress);
+        return;
+      }
       if (!rafId) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
-    // Initialize immediately without jump
     targetProgress = getScrollProgress();
     currentProgress = targetProgress;
-    applyTransform(currentProgress);
+    renderForProgress(currentProgress);
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
@@ -75,18 +120,22 @@ export default function App() {
       window.removeEventListener('resize', onScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [drawFrameToCanvas, getImage, getNearestImage, prioritizeAround]);
 
   return (
     <div className="app-root">
       <div className="global-parallax-bg" aria-hidden="true">
         <img
-          ref={bgLayerRef}
-          className="global-parallax-img"
-          src={getFrameUrl(TOTAL_FRAMES - 1)}
+          className="global-scroll-poster"
+          src={getFrameUrl(0)}
           alt=""
           fetchPriority="high"
-          decoding="async"
+        />
+        <canvas
+          ref={canvasRef}
+          width={1920}
+          height={1080}
+          className="global-scroll-canvas"
         />
         <div className="global-video-overlay" />
       </div>
