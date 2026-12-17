@@ -1,88 +1,109 @@
-import { ArrowDown, Play } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 
-const HERO_METRICS = [
-  {
-    label: 'SEQUENCE LENGTH',
-    value: '240',
-    sub: 'Sequential JPG Frames',
-  },
-  {
-    label: 'NATIVE RESOLUTION',
-    value: '1080p',
-    sub: '1920 × 1080 Cinema 16:9',
-  },
-  {
-    label: 'BUILD STAGES',
-    value: '05',
-    sub: 'Excavation to Completion',
-  },
-  {
-    label: 'SPEED RANGE',
-    value: '0.5x–4x',
-    sub: 'Frame-Accurate Stepping',
-  },
-];
+function getHeroImageUrl() {
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`;
+  return `${base}images/apex-tower-hero.jpg`;
+}
 
-export function HeroSection({ onStartPlayback }) {
+export function HeroSection() {
   const [heroRef, heroVisible] = useRevealOnScroll({ immediate: true });
+  const bgImgRef = useRef(null);
+  const sectionRef = useRef(null);
 
-  const handleWatchNow = () => {
+  // Subtle scroll-linked movement for the hero architectural photograph
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return undefined;
+    }
+
+    let rafId = 0;
+    const updateParallax = () => {
+      rafId = 0;
+      const img = bgImgRef.current;
+      const section = sectionRef.current;
+      if (!img || !section) return;
+
+      const rect = section.getBoundingClientRect();
+      const progress = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height)));
+      const shiftY = (progress * 36).toFixed(2);
+      img.style.setProperty('--hero-scroll-y', `${shiftY}px`);
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(updateParallax);
+      }
+    };
+
+    updateParallax();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const handleExploreProject = () => {
     const studioEl = document.getElementById('studio');
     if (studioEl) {
       studioEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    onStartPlayback();
   };
 
   return (
-    <section id="top" className="hero-section">
-      <div className="hero-glow" aria-hidden="true" />
-      <div ref={heroRef} className="container hero-grid">
-        <div
-          className={`hero-copy reveal-item ${heroVisible ? 'is-visible' : ''}`}
-          style={{ '--stagger-index': 0 }}
-        >
-          <div className="eyebrow">
-            <span className="eyebrow-bar" aria-hidden="true" />
-            <span>STRUCTURAL MONITORING ARCHIVE</span>
-          </div>
+    <section ref={sectionRef} id="top" className="hero-section">
+      <div className={`hero-media ${heroVisible ? 'is-visible' : ''}`} aria-hidden="true">
+        <img
+          ref={bgImgRef}
+          src={getHeroImageUrl()}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          className="hero-skyscraper-img"
+        />
+        <div className="hero-scrim" />
+      </div>
 
-          <h1 className="hero-title">
-            From Bare Earth to <span className="text-gradient">Skyline Precision</span>
-          </h1>
-
-          <p className="hero-subtitle">
-            Explore the complete 240-frame Full HD construction timelapse in an interactive
-            cinema studio. Scrub through every structural milestone, inspect individual frames,
-            and control playback up to 4x speed.
+      <div ref={heroRef} className="container hero-inner">
+        <div className="hero-content">
+          <p
+            className={`hero-kicker reveal-item ${heroVisible ? 'is-visible' : ''}`}
+            style={{ '--stagger-index': 0 }}
+          >
+            APEX TOWER
           </p>
 
-          <div className="hero-cta-row">
-            <button type="button" className="btn btn-primary" onClick={handleWatchNow}>
-              <Play size={17} fill="currentColor" aria-hidden="true" />
-              <span>Launch Timelapse</span>
+          <h1
+            className={`hero-title reveal-item ${heroVisible ? 'is-visible' : ''}`}
+            style={{ '--stagger-index': 1 }}
+          >
+            Monumental Form on the Waterfront
+          </h1>
+
+          <p
+            className={`hero-subtitle reveal-item ${heroVisible ? 'is-visible' : ''}`}
+            style={{ '--stagger-index': 2 }}
+          >
+            Precision glass-and-steel architecture rising above the harbor—crafted with warm
+            bronze detailing, expansive residences, and timeless skyline presence.
+          </p>
+
+          <div
+            className={`hero-cta-row reveal-item ${heroVisible ? 'is-visible' : ''}`}
+            style={{ '--stagger-index': 3 }}
+          >
+            <button type="button" className="btn hero-cta-btn" onClick={handleExploreProject}>
+              <span>Explore the Project</span>
+              <ArrowRight size={17} aria-hidden="true" />
             </button>
-
-            <a href="#phases" className="btn btn-secondary">
-              <span>Explore Phases</span>
-              <ArrowDown size={17} aria-hidden="true" />
-            </a>
           </div>
-        </div>
-
-        <div className="hero-metrics" aria-label="Project Summary">
-          {HERO_METRICS.map((metric, idx) => (
-            <div
-              key={metric.label}
-              className={`metric-card reveal-item ${heroVisible ? 'is-visible' : ''}`}
-              style={{ '--stagger-index': idx + 1 }}
-            >
-              <span className="metric-label">{metric.label}</span>
-              <strong className="metric-value mono">{metric.value}</strong>
-              <span className="metric-sub">{metric.sub}</span>
-            </div>
-          ))}
         </div>
       </div>
     </section>
