@@ -98,7 +98,7 @@ body {
   min-height: 100vh;
 }
 
-.global-video-bg {
+.global-parallax-bg {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -108,14 +108,15 @@ body {
   pointer-events: none;
 }
 
-.global-bg-video {
+.global-parallax-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center center;
   display: block;
-  filter: brightness(1.12) contrast(1.05) saturate(1.06) sepia(0.06);
-  transform: scale(1.03) translate3d(0, var(--bg-scroll-y, 0px), 0);
+  filter: brightness(1.1) contrast(1.05) saturate(1.06) sepia(0.06);
+  transform: translate3d(0, 4.5%, 0) scale(1.15);
+  transform-origin: center center;
   will-change: transform;
 }
 
@@ -325,9 +326,9 @@ body {
 }
 
 @media (max-width: 767px) {
-  .global-bg-video {
+  .global-parallax-img {
     object-position: 52% 45%;
-    filter: brightness(1.14) contrast(1.05) saturate(1.06) sepia(0.06);
+    filter: brightness(1.12) contrast(1.05) saturate(1.06) sepia(0.06);
   }
 
   .global-video-overlay {
@@ -1021,7 +1022,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .global-bg-video {
+  .global-parallax-img {
     transform: none;
   }
 
