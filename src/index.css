@@ -301,7 +301,13 @@ body {
   align-items: center;
   padding: 5.5rem 0 4.5rem;
   overflow: hidden;
-  background-color: #080a0f;
+  background-color: transparent;
+}
+
+.hero-section.is-scroll-active .hero-media,
+.hero-section.is-scroll-active .hero-skyscraper-img,
+.hero-section.is-scroll-active .hero-content {
+  transition: none;
 }
 
 .hero-media {
@@ -360,6 +366,7 @@ body {
 
 .hero-content {
   max-width: 540px;
+  will-change: opacity, transform;
 }
 
 .hero-kicker {

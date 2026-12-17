@@ -11,10 +11,12 @@ function getHeroImageUrl() {
 
 export function HeroSection() {
   const [heroRef, heroVisible] = useRevealOnScroll({ immediate: true });
-  const bgImgRef = useRef(null);
   const sectionRef = useRef(null);
+  const mediaRef = useRef(null);
+  const bgImgRef = useRef(null);
+  const contentRef = useRef(null);
 
-  // Subtle scroll-linked movement for the hero architectural photograph
+  // Scroll-synchronized hero exit (scroll down -> exit, stop -> hold, scroll up -> return)
   useEffect(() => {
     if (
       typeof window === 'undefined' ||
@@ -24,28 +26,54 @@ export function HeroSection() {
     }
 
     let rafId = 0;
-    const updateParallax = () => {
-      rafId = 0;
-      const img = bgImgRef.current;
-      const section = sectionRef.current;
-      if (!img || !section) return;
 
-      const rect = section.getBoundingClientRect();
-      const progress = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height)));
-      const shiftY = (progress * 36).toFixed(2);
-      img.style.setProperty('--hero-scroll-y', `${shiftY}px`);
+    const applyScrollExit = () => {
+      rafId = 0;
+      const section = sectionRef.current;
+      const media = mediaRef.current;
+      const img = bgImgRef.current;
+      const content = contentRef.current;
+      if (!section || !media || !img || !content) return;
+
+      const heroHeight = Math.max(1, section.offsetHeight);
+      const scrollY = Math.max(0, window.scrollY);
+      const progress = Math.min(1, scrollY / (heroHeight * 0.85));
+
+      const isScrolling = scrollY > 2;
+      section.classList.toggle('is-scroll-active', isScrolling);
+
+      if (!isScrolling) {
+        media.style.opacity = '';
+        img.style.transform = '';
+        content.style.opacity = '';
+        content.style.transform = '';
+        return;
+      }
+
+      const contentOpacity = Math.max(0, 1 - progress * 1.25);
+      const contentShiftY = -(progress * 48);
+      const mediaOpacity = Math.max(0, 1 - progress * 0.95);
+      const mediaShiftY = -(progress * 26);
+      const mediaScale = 1.02 + progress * 0.03;
+
+      content.style.opacity = contentOpacity.toFixed(4);
+      content.style.transform = `translate3d(0, ${contentShiftY.toFixed(2)}px, 0)`;
+      media.style.opacity = mediaOpacity.toFixed(4);
+      img.style.transform = `translate3d(0, ${mediaShiftY.toFixed(2)}px, 0) scale(${mediaScale.toFixed(4)})`;
     };
 
     const onScroll = () => {
       if (!rafId) {
-        rafId = requestAnimationFrame(updateParallax);
+        rafId = requestAnimationFrame(applyScrollExit);
       }
     };
 
-    updateParallax();
+    applyScrollExit();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
@@ -59,7 +87,11 @@ export function HeroSection() {
 
   return (
     <section ref={sectionRef} id="top" className="hero-section">
-      <div className={`hero-media ${heroVisible ? 'is-visible' : ''}`} aria-hidden="true">
+      <div
+        ref={mediaRef}
+        className={`hero-media ${heroVisible ? 'is-visible' : ''}`}
+        aria-hidden="true"
+      >
         <img
           ref={bgImgRef}
           src={getHeroImageUrl()}
@@ -72,7 +104,7 @@ export function HeroSection() {
       </div>
 
       <div ref={heroRef} className="container hero-inner">
-        <div className="hero-content">
+        <div ref={contentRef} className="hero-content">
           <p
             className={`hero-kicker reveal-item ${heroVisible ? 'is-visible' : ''}`}
             style={{ '--stagger-index': 0 }}
