@@ -1,6 +1,32 @@
 import { ArrowDown, Play } from 'lucide-react';
+import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
+
+const HERO_METRICS = [
+  {
+    label: 'SEQUENCE LENGTH',
+    value: '240',
+    sub: 'Sequential JPG Frames',
+  },
+  {
+    label: 'NATIVE RESOLUTION',
+    value: '1080p',
+    sub: '1920 × 1080 Cinema 16:9',
+  },
+  {
+    label: 'BUILD STAGES',
+    value: '05',
+    sub: 'Excavation to Completion',
+  },
+  {
+    label: 'SPEED RANGE',
+    value: '0.5x–4x',
+    sub: 'Frame-Accurate Stepping',
+  },
+];
 
 export function HeroSection({ onStartPlayback }) {
+  const [heroRef, heroVisible] = useRevealOnScroll({ immediate: true });
+
   const handleWatchNow = () => {
     const studioEl = document.getElementById('studio');
     if (studioEl) {
@@ -12,8 +38,11 @@ export function HeroSection({ onStartPlayback }) {
   return (
     <section id="top" className="hero-section">
       <div className="hero-glow" aria-hidden="true" />
-      <div className="container hero-grid">
-        <div className="hero-copy">
+      <div ref={heroRef} className="container hero-grid">
+        <div
+          className={`hero-copy reveal-item ${heroVisible ? 'is-visible' : ''}`}
+          style={{ '--stagger-index': 0 }}
+        >
           <div className="eyebrow">
             <span className="eyebrow-bar" aria-hidden="true" />
             <span>STRUCTURAL MONITORING ARCHIVE</span>
@@ -43,26 +72,17 @@ export function HeroSection({ onStartPlayback }) {
         </div>
 
         <div className="hero-metrics" aria-label="Project Summary">
-          <div className="metric-card">
-            <span className="metric-label">SEQUENCE LENGTH</span>
-            <strong className="metric-value mono">240</strong>
-            <span className="metric-sub">Sequential JPG Frames</span>
-          </div>
-          <div className="metric-card">
-            <span className="metric-label">NATIVE RESOLUTION</span>
-            <strong className="metric-value mono">1080p</strong>
-            <span className="metric-sub">1920 &times; 1080 Cinema 16:9</span>
-          </div>
-          <div className="metric-card">
-            <span className="metric-label">BUILD STAGES</span>
-            <strong className="metric-value mono">05</strong>
-            <span className="metric-sub">Excavation to Completion</span>
-          </div>
-          <div className="metric-card">
-            <span className="metric-label">SPEED RANGE</span>
-            <strong className="metric-value mono">0.5x–4x</strong>
-            <span className="metric-sub">Frame-Accurate Stepping</span>
-          </div>
+          {HERO_METRICS.map((metric, idx) => (
+            <div
+              key={metric.label}
+              className={`metric-card reveal-item ${heroVisible ? 'is-visible' : ''}`}
+              style={{ '--stagger-index': idx + 1 }}
+            >
+              <span className="metric-label">{metric.label}</span>
+              <strong className="metric-value mono">{metric.value}</strong>
+              <span className="metric-sub">{metric.sub}</span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

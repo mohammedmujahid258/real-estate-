@@ -1,4 +1,5 @@
 import { Film, Gauge, Keyboard, Layers } from 'lucide-react';
+import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 
 const SPECS = [
   {
@@ -28,10 +29,16 @@ const SPECS = [
 ];
 
 export function SpecsSection() {
+  const [headerRef, headerVisible] = useRevealOnScroll({ threshold: 0.15 });
+  const [gridRef, gridVisible] = useRevealOnScroll({ threshold: 0.12 });
+
   return (
     <section id="specs" className="specs-section">
       <div className="container">
-        <div className="section-header">
+        <div
+          ref={headerRef}
+          className={`section-header reveal-item ${headerVisible ? 'is-visible' : ''}`}
+        >
           <div>
             <span className="section-kicker">TECHNICAL ARCHITECTURE</span>
             <h2 className="section-title">Studio Capabilities</h2>
@@ -41,11 +48,15 @@ export function SpecsSection() {
           </p>
         </div>
 
-        <div className="specs-grid">
-          {SPECS.map((item) => {
+        <div ref={gridRef} className="specs-grid">
+          {SPECS.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <div key={item.title} className="spec-card">
+              <div
+                key={item.title}
+                className={`spec-card reveal-item ${gridVisible ? 'is-visible' : ''}`}
+                style={{ '--stagger-index': idx }}
+              >
                 <div className="spec-icon-wrap" aria-hidden="true">
                   <Icon size={20} />
                 </div>

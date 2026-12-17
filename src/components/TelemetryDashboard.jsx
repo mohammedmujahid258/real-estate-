@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 import {
   CONSTRUCTION_PHASES,
   getFrameUrl,
@@ -6,51 +7,10 @@ import {
 } from '../utils/frames';
 
 export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
-  const telemetryRef = useRef(null);
-  const gridRef = useRef(null);
-  const [telemetryVisible, setTelemetryVisible] = useState(false);
-  const [cardsVisible, setCardsVisible] = useState(false);
+  const [telemetryRef, telemetryVisible] = useRevealOnScroll({ threshold: 0.12 });
+  const [phasesHeaderRef, phasesHeaderVisible] = useRevealOnScroll({ threshold: 0.15 });
+  const [gridRef, cardsVisible] = useRevealOnScroll({ threshold: 0.1 });
   const [settledCards, setSettledCards] = useState(() => new Set());
-
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') {
-      setTelemetryVisible(true);
-      setCardsVisible(true);
-      return undefined;
-    }
-
-    const observers = [];
-
-    if (telemetryRef.current) {
-      const obs = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            setTelemetryVisible(true);
-            obs.disconnect();
-          }
-        },
-        { threshold: 0.15, rootMargin: '0px 0px -30px 0px' }
-      );
-      obs.observe(telemetryRef.current);
-      observers.push(obs);
-    }
-
-    if (gridRef.current) {
-      const obs = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            setCardsVisible(true);
-            obs.disconnect();
-          }
-        },
-        { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
-      );
-      obs.observe(gridRef.current);
-      observers.push(obs);
-    }
-
-    return () => observers.forEach((obs) => obs.disconnect());
-  }, []);
 
   const handleCardTransitionEnd = (phaseId, event) => {
     if (event.propertyName !== 'transform') return;
@@ -100,8 +60,8 @@ export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
         {summaryCards.map((card, idx) => (
           <div
             key={card.label}
-            className={`telemetry-card ${telemetryVisible ? 'is-visible' : ''}`}
-            style={{ '--stagger-delay': `${idx * 140}ms` }}
+            className={`telemetry-card reveal-item ${telemetryVisible ? 'is-visible' : ''}`}
+            style={{ '--stagger-index': idx }}
           >
             <span className="telemetry-label">{card.label}</span>
             <div className={`telemetry-value ${card.mono ? 'mono' : ''}`}>{card.value}</div>
@@ -112,7 +72,10 @@ export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
 
       {/* Construction Phases Grid */}
       <section id="phases" className="phases-section">
-        <div className="section-header">
+        <div
+          ref={phasesHeaderRef}
+          className={`section-header reveal-item ${phasesHeaderVisible ? 'is-visible' : ''}`}
+        >
           <div>
             <span className="section-kicker">MILESTONE CHAPTERS</span>
             <h2 className="section-title">Construction Build Phases</h2>
@@ -131,10 +94,10 @@ export function TelemetryDashboard({ selectedPhaseId, onSelectPhase }) {
               <button
                 key={phase.id}
                 type="button"
-                className={`phase-card ${isCurrent ? 'is-current' : ''} ${
+                className={`phase-card reveal-item ${isCurrent ? 'is-current' : ''} ${
                   cardsVisible ? 'is-visible' : ''
                 } ${isSettled ? 'is-settled' : ''}`}
-                style={{ '--stagger-delay': `${idx * 220}ms` }}
+                style={{ '--stagger-index': idx }}
                 onTransitionEnd={(e) => handleCardTransitionEnd(phase.id, e)}
                 onClick={() => onSelectPhase(phase.id)}
               >
